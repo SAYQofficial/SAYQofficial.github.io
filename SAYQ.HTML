@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SAYQ Gaming Console</title>
+<style>
+  :root {
+    --bg: #0a0d14;
+    --bg-soft: #0f1421;
+    --glass: rgba(255,255,255,0.06);
+    --text: #e8eefc;
+    --muted: #9db2d6;
+    --accent: #6fe4ff;
+    --accent-2: #7a5cff;
+    --danger: #ff5c7a;
+    --success: #47e6a7;
+    --warn: #ffba4a;
+    --tile: rgba(255,255,255,0.08);
+    --tile-hover: rgba(255,255,255,0.14);
+    --border: rgba(255,255,255,0.12);
+    --shadow: 0 10px 30px rgba(0,0,0,0.4);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial; }
+  body::before {
+    content:""; position:fixed; inset:0;
+    background:
+      radial-gradient(1200px 600px at -10% 20%, rgba(122,92,255,0.20), transparent 60%),
+      radial-gradient(900px 700px at 120% 120%, rgba(111,228,255,0.18), transparent 55%);
+    pointer-events:none; z-index:0;
+  }
+  /* Header */
+  header {
+    position: sticky; top:0; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px; background: linear-gradient(180deg, rgba(10,13,20,0.9), rgba(10,13,20,0.6));
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .brand { display:flex; align-items:center; gap:12px; font-weight:700; letter-spacing:0.6px; }
+  .brand .orb {
+    width:28px;height:28px;border-radius:50%;
+    background: conic-gradient(from 210deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 24px rgba(127,162,255,0.5);
+  }
+  .actions { display:flex; align-items:center; gap:10px; }
+  button, .btn {
+    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+    border:1px solid var(--border); color:var(--text); padding:10px 14px;
+    border-radius:12px; cursor:pointer; transition:0.2s ease; box-shadow: var(--shadow);
+  }
+  button:hover, .btn:hover { background: var(--tile-hover); transform: translateY(-1px); }
+  .pill { padding:10px 14px; border-radius:999px; }
+  .icon-btn { width:40px;height:40px; display:inline-grid; place-items:center; border-radius:12px; }
+  .danger { border-color: rgba(255,92,122,0.5); color: #ffd9e0; }
+  .success { border-color: rgba(71,230,167,0.5); color: #dbffee; }
+  /* Layout */
+  main { display:grid; grid-template-columns: 320px 1fr 380px; gap:16px; padding:16px; }
+  @media (max-width:1200px){ main{ grid-template-columns: 1fr; } aside#friends { order:3; } }
+  /* Sidebar (Apps) */
+  #appsPanel, #friends {
+    background: var(--glass); border:1px solid var(--border); border-radius: var(--radius);
+    padding:16px; box-shadow: var(--shadow);
+  }
+  h2, h3 { margin:8px 0 14px; font-size:18px; color:#dfe8ff; }
+  .grid {
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap:12px;
+  }
+  .tile {
+    background: var(--tile); border:1px solid var(--border); border-radius:14px; padding:12px;
+    display:flex; flex-direction:column; gap:10px; min-height:140px; transition:0.2s;
+  }
+  .tile:hover { background: var(--tile-hover); transform: translateY(-2px); }
+  .tile .thumb {
+    height:78px; border-radius:10px; background: linear-gradient(135deg, rgba(111,228,255,0.2), rgba(122,92,255,0.2));
+    border:1px solid var(--border); display:grid; place-items:center; font-size:28px;
+  }
+  .tile .meta { display:flex; justify-content:space-between; align-items:center; }
+  .tile .name { font-weight:600; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  /* Friends & Chat */
+  #friends .friend { display:flex; align-items:center; justify-content:space-between; padding:10px; border:1px solid var(--border); border-radius:12px; background: rgba(255,255,255,0.05); }
+  .status-dot { width:10px;height:10px;border-radius:50%; background: var(--warn); margin-right:8px; }
+  .status-online { background: var(--success); }
+  .friend .left { display:flex; align-items:center; gap:10px; }
+  .friend .avatar { width:34px;height:34px;border-radius:50%; background: linear-gradient(135deg, #6fe4ff, #7a5cff); border:1px solid var(--border); }
+  /* Chat window */
+  #chatArea { margin-top:12px; border:1px solid var(--border); border-radius:14px; overflow:hidden; display:none; }
+  #chatHeader { padding:10px 12px; background: rgba(255,255,255,0.06); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  #messages { height:220px; overflow:auto; padding:12px; background: rgba(255,255,255,0.03); }
+  .msg { margin:8px 0; padding:8px 10px; max-width:80%; border-radius:10px; border:1px solid var(--border); }
+  .me { background: rgba(71,230,167,0.1); align-self:flex-end; margin-left:auto; }
+  .them { background: rgba(122,92,255,0.1); }
+  #chatInputRow { display:flex; gap:8px; padding:10px; background: rgba(255,255,255,0.04); }
+  input[type="text"], input[type="password"], input[type="url"], textarea, input[type="file"] {
+    width:100%; background: rgba(255,255,255,0.06); border:1px solid var(--border);
+    color:var(--text); padding:10px 12px; border-radius:10px; outline:none;
+  }
+  label { color: var(--muted); font-size:12px; }
+  /* Auth overlay */
+  #authOverlay, #startupOverlay, #shutdownOverlay, .modal {
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:20;
+  }
+  #startupOverlay, #shutdownOverlay {
+    display:flex; background: radial-gradient(1200px 800px at 50% -10%, rgba(127,162,255,0.25), transparent 60%), var(--bg);
+    animation: startup 1.8s ease both;
+  }
+  #shutdownOverlay { background: radial-gradient(800px 500px at 50% 30%, rgba(255,255,255,0.02), transparent 60%), #000; animation: shutdown 1.2s ease both; }
+  @keyframes startup { 
+    0% { opacity:1; filter: blur(10px); } 
+    60% { opacity:1; filter: blur(0); } 
+    100% { opacity:0; visibility:hidden; }
+  }
+  @keyframes shutdown {
+    0% { opacity:0; }
+    40% { opacity:1; }
+    100% { opacity:1; }
+  }
+  .startup-mark { text-align:center; }
+  .startup-mark .ring {
+    width:90px;height:90px;border-radius:50%;
+    background: conic-gradient(from 0deg, rgba(111,228,255,0.7), rgba(122,92,255,0.8));
+    filter: blur(0.5px); box-shadow: 0 0 40px rgba(127,162,255,0.6) inset;
+    animation: spin 2.4s cubic-bezier(.2,.7,.2,1) infinite;
+    margin:0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .card {
+    background: var(--glass); border:1px solid var(--border); border-radius:16px; padding:18px; width:min(720px, 92vw); box-shadow: var(--shadow);
+  }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px){ .split{ grid-template-columns:1fr; } }
+  .small { font-size:12px; color: var(--muted); }
+  /* Modals */
+  .modal { background: rgba(0,0,0,0.55); backdrop-filter: blur(3px); }
+  .modal .card { width:min(680px, 92vw); }
+  .right { text-align:right; }
+  .profile {
+    display:flex; align-items:center; gap:10px; padding:6px 10px; border:1px solid var(--border); border-radius:999px;
+    background: rgba(255,255,255,0.06); cursor: default;
+  }
+  .profile img { width:28px;height:28px;border-radius:50%; border:1px solid var(--border); object-fit:cover; }
+  /* Wallpaper */
+  #wallpaper {
+    position:fixed; inset:0; z-index:-1; background-size:cover; background-position:center; opacity:0.18; transition: opacity 0.3s;
+  }
+</style>
+</head>
+<body>
+<div id="wallpaper"></div>
+
+<header>
+  <div class="brand">
+    <div class="orb"></div>
+    <div>
+      <div>SAYQ Gaming</div>
+      <div class="small">Play. Create. Connect.</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="btnAddApp" class="pill">+ Add app</button>
+    <button id="btnSettings" class="pill">Settings</button>
+    <button id="btnShutdown" class="icon-btn danger" title="Power">⏻</button>
+    <div class="profile" id="profileBox">
+      <img id="profileImg" alt="profile"/>
+      <span id="profileName">Guest</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="appsPanel">
+    <h2>Library</h2>
+    <div class="grid" id="appGrid"></div>
+  </section>
+
+  <section id="spotlight">
+    <div class="tile" style="min-height:320px;">
+      <div class="thumb" style="height:200px; background:
+        radial-gradient(800px 400px at -10% 0%, rgba(111,228,255,0.25), transparent 60%),
+        radial-gradient(800px 400px at 110% 120%, rgba(122,92,255,0.25), transparent 60%);">
+        <div style="font-size:64px;">🎮</div>
+      </div>
+      <div class="meta">
+        <div>
+          <div class="name">Welcome to SAYQ</div>
+          <div class="small">Your console, your vibe. Upload wallpapers, add apps, chat P2P.</div>
+        </div>
+        <div class="row">
+          <button id="btnStartP2P" class="success">Start P2P chat</button>
+          <button id="btnHow" class="btn">How it works</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside id="friends">
+    <h3>Friends</h3>
+    <div id="friendList" class="col"></div>
+    <div class="row" style="margin-top:10px;">
+      <button id="btnAddFriend">Add friend</button>
+      <button id="btnVerifyFriend" class="success">Verify</button>
+    </div>
+
+    <div id="chatArea">
+      <div id="chatHeader">
+        <div class="row">
+          <div class="status-dot" id="chatStatus"></div>
+          <strong id="chatWith">Not connected</strong>
+        </div>
+        <div class="small" id="verifyHint">Verify with code to mark real person</div>
+      </div>
+      <div id="messages"></div>
+      <div id="chatInputRow">
+        <input id="chatInput" type="text" placeholder="Type a message and hit Enter…" />
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Startup overlay -->
+<div id="startupOverlay">
+  <div class="startup-mark">
+    <div class="ring"></div>
+    <div style="letter-spacing:2px; font-weight:700; font-size:14px;">SAYQ GAMING</div>
+  </div>
+</div>
+
+<!-- Shutdown overlay -->
+<div id="shutdownOverlay">
+  <div class="startup-mark">
+    <div class="ring" style="animation-duration:1.2s;"></div>
+    <div style="letter-spacing:2px; font-weight:700; font-size:14px;">Shutting down…</div>
+    <div class="row" style="justify-content:center; margin-top:16px;">
+      <button id="btnPowerOn" class="success">Power on</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auth overlay -->
+<div id="authOverlay" style="display:flex;">
+  <div class="card">
+    <h2>SAYQ ID</h2>
+    <div class="split">
+      <div>
+        <h3>Create account</h3>
+        <div class="col">
+          <label>Display name</label>
+          <input id="regName" type="text" placeholder="e.g., Qays" />
+          <label>Password</label>
+          <input id="regPass" type="password" placeholder="Choose a password" />
+          <button id="btnRegister" class="success">Create</button>
+        </div>
+      </div>
+      <div>
+        <h3>Log in</h3>
+        <div class="col">
+          <label>Display name</label>
+          <input id="logName" type="text" placeholder="Your name" />
+          <label>Password</label>
+          <input id="logPass" type="password" placeholder="Your password" />
+          <button id="btnLogin">Log in</button>
+        </div>
+      </div>
+    </div>
+    <div class="small" style="margin-top:10px;">Your data is saved in this browser only.</div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal" id="settingsModal">
+  <div class="card">
+    <h3>Settings</h3>
+    <div class="split">
+      <div>
+        <label>Profile icon</label>
+        <input id="profileFile" type="file" accept="image/*" />
+        <div class="small">Square images look best.</div>
+      </div>
+      <div>
+        <label>Wallpaper</label>
+        <input id="wallpaperFile" type="file" accept="image/*" />
+        <div class="small">Large images recommended.</div>
+      </div>
+    </div>
+    <hr style="border-color:var(--border); margin:16px 0;">
+    <div class="split">
+      <div>
+        <h4>Account</h4>
+        <label>Change password</label>
+        <input id="newPass" type="password" placeholder="New password" />
+        <button id="btnChangePass">Update password</button>
+      </div>
+      <div>
+        <h4>Danger zone</h4>
+        <button id="btnLogout">Log out</button>
+        <button id="btnDeleteAccount" class="danger">Delete SAYQ ID (this browser)</button>
+      </div>
+    </div>
+    <div class="right" style="margin-top:12px;">
+      <button id="btnCloseSettings">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add app modal -->
+<div class="modal" id="addAppModal">
+  <div class="card">
+    <h3>Add app</h3>
+    <label>App name</label>
+    <input id="appName" type="text" placeholder="My Web Game" />
+    <label>App URL</label>
+    <input id="appUrl" type="url" placeholder="https://example.com/play" />
+    <label>App icon (optional)</label>
+    <input id="appIconFile" type="file" accept="image/*" />
+    <div class="row" style="margin-top:12px;">
+      <button id="btnSaveApp" class="success">Save</button>
+      <button id="btnCloseAddApp">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Friends modal -->
+<div class="modal" id="friendModal">
+  <div class="card">
+    <h3>Add friend (local list)</h3>
+    <label>Friend display name</label>
+    <input id="friendName" type="text" placeholder="e.g., Nova" />
+    <div class="row" style="margin-top:12px;">
+      <button id="btnSaveFriend" class="success">Add</button>
+      <button id="btnCloseFriend">Cancel</button>
+    </div>
+    <div class="small" style="margin-top:10px;">To chat online, use P2P below to connect.</div>
+  </div>
+</div>
+
+<!-- P2P modal -->
+<div class="modal" id="p2pModal">
+  <div class="card">
+    <h3>P2P chat connect</h3>
+    <div class="small">No server needed. Share codes with your friend manually.</div>
+    <div class="split" style="margin-top:12px;">
+      <div>
+        <h4>1) Create</h4>
+        <button id="btnCreateOffer" class="success">Create invite</button>
+        <label>Your invite code</label>
+        <textarea id="offerOut" rows="6" readonly placeholder="Click 'Create invite'"></textarea>
+        <div class="small">Copy this and send to your friend.</div>
+        <label>Paste friend's answer code</label>
+        <textarea id="answerIn" rows="6" placeholder="Paste here, then click 'Accept answer'"></textarea>
+        <button id="btnAcceptAnswer">Accept answer</button>
+      </div>
+      <div>
+        <h4>2) Join</h4>
+        <label>Paste friend's invite code</label>
+        <textarea id="offerIn" rows="6" placeholder="Paste invite here"></textarea>
+        <button id="btnAcceptOffer" class="success">Accept invite</button>
+        <label>Your answer code</label>
+        <textarea id="answerOut" rows="6" readonly placeholder="Will appear after accepting invite"></textarea>
+        <div class="small">Send your answer back to your friend.</div>
+      </div>
+    </div>
+    <hr style="border-color:var(--border); margin:16px 0;">
+    <div class="row">
+      <label>Verify code (read aloud):</label>
+      <input id="verifyCode" type="text" readonly />
+      <label>Enter friend's code:</label>
+      <input id="peerVerifyInput" type="text" placeholder="Friend's code" />
+      <button id="btnMarkVerified">Mark verified</button>
+    </div>
+    <div class="right" style="margin-top:12px;">
+      <button id="btnCloseP2P">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Utilities ===== */
+const $, $$ = (q, el=document) => el.querySelector(q), (q, el=document)=>[...el.querySelectorAll(q)];
+const enc = new TextEncoder();
+const toHex = buf => Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+async function hash(text){ return toHex(await crypto.subtle.digest('SHA-256', enc.encode(text))); }
+function readFileAsDataURL(file){ return new Promise((res, rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); }); }
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function load(k, def=null){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch{ return def; } }
+
+/* ===== State ===== */
+const STORE = {
+  accountKey:'sayq.account',
+  appsKey:'sayq.apps',
+  friendsKey:'sayq.friends'
+};
+let account = load(STORE.accountKey);
+let apps = load(STORE.appsKey);
+let friends = load(STORE.friendsKey) || [];
+let currentChat = { pc:null, dc:null, name:null, verified:false };
+
+/* ===== Built-in apps ===== */
+const BUILT_INS = [
+  { id:'cyber', name:'Cyber Racing', url:'https://www.crazygames.com/game/grand-cyber-city', icon:'🏎️' },
+  { id:'tropical', name:'Tropical Retreat', url:'https://kylestech.my.canva.site/tropical-retreat', icon:'🏝️' },
+  { id:'roblox', name:'Roblox (app)', url:'roblox://', icon:'🧱', deep:true, alt:'https://www.roblox.com/' },
+  { id:'uvsu', name:'UVSU Demo', url:'https://www.crazygames.com/game/uvsu-demo', icon:'🪐' },
+  { id:'an1', name:'AN1', url:'https://an1.com/', icon:'🕹️' }
+];
+
+/* ===== UI init ===== */
+function ensureApps(){
+  if(!apps){
+    apps = BUILT_INS.map(x=>({ ...x, type:'built-in' }));
+    save(STORE.appsKey, apps);
+  } else {
+    // make sure built-ins exist at least once
+    BUILT_INS.forEach(b=>{
+      if(!apps.some(a=>a.id===b.id)) apps.unshift({ ...b, type:'built-in' });
+    });
+    save(STORE.appsKey, apps);
+  }
+}
+function renderApps(){
+  const grid = $('#appGrid'); grid.innerHTML='';
+  apps.forEach(app=>{
+    const div = document.createElement('div');
+    div.className='tile';
+    const thumb = document.createElement('div');
+    thumb.className='thumb';
+    if(app.iconDataUrl){
+      thumb.style.backgroundImage = `url(${app.iconDataUrl})`;
+      thumb.style.backgroundSize = 'cover';
+      thumb.style.backgroundPosition = 'center';
+      thumb.textContent = '';
+    } else {
+      thumb.textContent = app.icon || '🧩';
+    }
+    const meta = document.createElement('div'); meta.className='meta';
+    const left = document.createElement('div');
+    const nm = document.createElement('div'); nm.className='name'; nm.textContent=app.name;
+    const sm = document.createElement('div'); sm.className='small'; sm.textContent=app.type==='built-in'?'Built-in':'User app';
+    left.append(nm, sm);
+    const right = document.createElement('div'); right.className='row';
+    const play = document.createElement('button'); play.textContent='Play';
+    play.onclick = ()=>openApp(app);
+    right.append(play);
+    if(app.type==='user'){
+      const del = document.createElement('button'); del.textContent='Remove'; del.className='danger';
+      del.onclick = ()=>{
+        apps = apps.filter(a=>a!==app); save(STORE.appsKey, apps); renderApps();
+      };
+      right.append(del);
+    }
+    meta.append(left, right);
+    div.append(thumb, meta);
+    grid.append(div);
+  });
+}
+function openApp(app){
+  if(app.deep){
+    // Attempt deep link; also provide fallback link button
+    const a = document.createElement('a');
+    a.href = app.url; a.click();
+    setTimeout(()=>{
+      if(confirm('If Roblox did not open, open web version?')) window.open(app.alt, '_blank');
+    }, 1200);
+  } else {
+    window.open(app.url, '_blank');
+  }
+}
+
+/* ===== Auth ===== */
+async function register(){
+  const name = $('#regName').value.trim();
+  const pass = $('#regPass').value;
+  if(!name || !pass) return alert('Enter name and password.');
+  const passHash = await hash(pass);
+  account = { name, passHash, profileImg:null, wallpaper:null };
+  save(STORE.accountKey, account);
+  onAuth();
+}
+async function login(){
+  const name = $('#logName').value.trim();
+  const pass = $('#logPass').value;
+  if(!name || !pass) return alert('Enter name and password.');
+  const acc = load(STORE.accountKey);
+  if(!acc || acc.name !== name) return alert('No such account on this browser.');
+  const passHash = await hash(pass);
+  if(passHash !== acc.passHash) return alert('Incorrect password.');
+  account = acc; onAuth();
+}
+function onAuth(){
+  $('#authOverlay').style.display='none';
+  $('#profileName').textContent = account?.name || 'Guest';
+  if(account?.profileImg){ $('#profileImg').src = account.profileImg; } else { $('#profileImg').src = avatarFallbackData(); }
+  setWallpaper(account?.wallpaper);
+}
+function avatarFallbackData(){
+  // Tiny gradient SVG as data URI
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#6fe4ff'/><stop offset='100%' stop-color='#7a5cff'/></linearGradient></defs><rect width='100%' height='100%' fill='url(#g)'/></svg>`;
+  return 'data:image/svg+xml;base64,'+btoa(svg);
+}
+
+/* ===== Settings ===== */
+async function onProfileFile(e){
+  const f = e.target.files?.[0]; if(!f) return;
+  const data = await readFileAsDataURL(f);
+  account.profileImg = data; save(STORE.accountKey, account);
+  $('#profileImg').src = data;
+}
+async function onWallpaperFile(e){
+  const f = e.target.files?.[0]; if(!f) return;
+  const data = await readFileAsDataURL(f);
+  account.wallpaper = data; save(STORE.accountKey, account);
+  setWallpaper(data);
+}
+function setWallpaper(data){
+  const el = $('#wallpaper');
+  if(data){ el.style.backgroundImage = `url(${data})`; el.style.opacity='0.25'; }
+  else { el.style.backgroundImage=''; el.style.opacity='0.18'; }
+}
+async function changePassword(){
+  const np = $('#newPass').value;
+  if(!np) return alert('Enter a new password.');
+  account.passHash = await hash(np); save(STORE.accountKey, account);
+  $('#newPass').value=''; alert('Password updated.');
+}
+function logout(){
+  $('#authOverlay').style.display='flex';
+}
+function deleteAccount(){
+  if(!confirm('Delete SAYQ ID from this browser? This will erase local account data.')) return;
+  localStorage.removeItem(STORE.accountKey);
+  account = null;
+  $('#authOverlay').style.display='flex';
+}
+function showSettings(show=true){ $('#settingsModal').style.display = show?'flex':'none'; }
+
+/* ===== Apps (user) ===== */
+async function saveUserApp(){
+  const name = $('#appName').value.trim();
+  const url = $('#appUrl').value.trim();
+  if(!name || !url) return alert('Name and URL required.');
+  const f = $('#appIconFile').files?.[0];
+  let iconDataUrl = null;
+  if(f) iconDataUrl = await readFileAsDataURL(f);
+  apps.push({ id: uid(), name, url, iconDataUrl, type:'user' });
+  save(STORE.appsKey, apps); renderApps(); showAddApp(false);
+  $('#appName').value=''; $('#appUrl').value=''; $('#appIconFile').value='';
+}
+function showAddApp(show=true){ $('#addAppModal').style.display = show?'flex':'none'; }
+
+/* ===== Friends & Chat ===== */
+function renderFriends(){
+  const box = $('#friendList'); box.innerHTML='';
+  friends.forEach((fr, idx)=>{
+    const item = document.createElement('div'); item.className='friend';
+    const left = document.createElement('div'); left.className='left';
+    const status = document.createElement('div'); status.className='status-dot' + (fr.verified?' status-online':'');
+    const av = document.createElement('div'); av.className='avatar';
+    const nm = document.createElement('div'); nm.textContent=fr.name + (fr.verified?' ✓':'');
+    left.append(status, av, nm);
+    const row = document.createElement('div'); row.className='row';
+    const chat = document.createElement('button'); chat.textContent='Select';
+    chat.onclick = ()=>selectFriend(idx);
+    const del = document.createElement('button'); del.textContent='Remove'; del.className='danger';
+    del.onclick = ()=>{ friends.splice(idx,1); save(STORE.friendsKey,friends); renderFriends(); };
+    row.append(chat, del);
+    item.append(left, row);
+    box.append(item);
+  });
+}
+function showFriendModal(show=true){ $('#friendModal').style.display = show?'flex':'none'; }
+function addFriend(){
+  const name = $('#friendName').value.trim(); if(!name) return;
+  friends.push({ id: uid(), name, verified:false });
+  save(STORE.friendsKey, friends); $('#friendName').value=''; showFriendModal(false); renderFriends();
+}
+function selectFriend(idx){
+  const fr = friends[idx]; currentChat.name = fr.name; currentChat.verified = fr.verified;
+  $('#chatWith').textContent = fr.name;
+  $('#verifyHint').textContent = fr.verified ? 'Verified friend' : 'Not verified yet';
+  $('#chatArea').style.display='block';
+}
+function markVerifiedForSelected(){
+  if(!currentChat.name) return alert('Select a friend first.');
+  const idx = friends.findIndex(f=>f.name===currentChat.name);
+  if(idx>=0){ friends[idx].verified = true; save(STORE.friendsKey, friends); currentChat.verified=true; renderFriends(); $('#verifyHint').textContent='Verified friend'; }
+}
+
+/* ===== P2P (manual WebRTC) ===== */
+let pc=null, dc=null, p2pName='Peer';
+const rtcCfg = { iceServers:[ { urls:'stun:stun.l.google.com:19302' } ] };
+
+function resetP2P(){
+  if(dc){ dc.close(); dc=null; }
+  if(pc){ pc.close(); pc=null; }
+}
+
+function showP2P(show=true){ $('#p2pModal').style.display = show?'flex':'none'; if(show){ $('#verifyCode').value = (''+Math.floor(100000+Math.random()*900000)); } }
+
+async function createOffer(){
+  resetP2P();
+  pc = new RTCPeerConnection(rtcCfg);
+  dc = pc.createDataChannel('chat');
+  wireDataChannel(dc);
+  pc.onicecandidate = e=>{
+    if(!e.candidate){
+      $('#offerOut').value = btoa(JSON.stringify(pc.localDescription));
+    }
+  };
+  const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+}
+function wireDataChannel(channel){
+  dc = channel;
+  channel.onopen = ()=>{
+    $('#chatStatus').classList.add('status-online');
+    $('#chatWith').textContent = currentChat.name || p2pName;
+    $('#chatArea').style.display='block';
+  };
+  channel.onmessage = (ev)=>{
+    addMessage(ev.data, 'them');
+  };
+  channel.onclose = ()=>{
+    $('#chatStatus').classList.remove('status-online');
+    addMessage('Connection closed', 'them');
+  };
+}
+async function acceptOffer(){
+  resetP2P();
+  pc = new RTCPeerConnection(rtcCfg);
+  pc.ondatachannel = (ev)=> wireDataChannel(ev.channel);
+  pc.onicecandidate = e=>{
+    if(!e.candidate){
+      $('#answerOut').value = btoa(JSON.stringify(pc.localDescription));
+    }
+  };
+  let offerStr = $('#offerIn').value.trim();
+  if(!offerStr) return alert('Paste invite code first.');
+  const offer = JSON.parse(atob(offerStr));
+  await pc.setRemoteDescription(offer);
+  const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+}
+async function acceptAnswer(){
+  if(!pc) return alert('Create invite first.');
+  let ansStr = $('#answerIn').value.trim();
+  if(!ansStr) return alert('Paste answer code.');
+  const answer = JSON.parse(atob(ansStr));
+  await pc.setRemoteDescription(answer);
+}
+
+function addMessage(text, who='me'){
+  const box = $('#messages');
+  const div = document.createElement('div'); div.className='msg '+(who==='me'?'me':'them'); div.textContent = text;
+  box.append(div); box.scrollTop = box.scrollHeight;
+}
+function sendChat(){
+  const input = $('#chatInput'); const txt = input.value.trim(); if(!txt) return;
+  if(dc && dc.readyState==='open'){ dc.send(txt); addMessage(txt, 'me'); input.value=''; }
+  else { alert('Not connected. Open P2P modal to connect.'); }
+}
+
+/* Verify via code exchange */
+function markVerifiedViaCode(){
+  const my = $('#verifyCode').value.trim();
+  const theirs = $('#peerVerifyInput').value.trim();
+  if(!theirs) return alert('Enter your friend’s code.');
+  // Send mine so they can see it; not cryptographic, just human verification
+  if(dc && dc.readyState==='open'){ dc.send('[verify] '+my); }
+  markVerifiedForSelected();
+}
+
+/* ===== Event wiring ===== */
+window.addEventListener('DOMContentLoaded', ()=>{
+  // Startup overlay
+  setTimeout(()=> $('#startupOverlay').style.display='none', 1800);
+
+  // Auth flow
+  if(!account){ $('#authOverlay').style.display='flex'; }
+  else { onAuth(); }
+
+  ensureApps(); renderApps(); renderFriends();
+
+  // Buttons
+  $('#btnAddApp').onclick = ()=>showAddApp(true);
+  $('#btnCloseAddApp').onclick = ()=>showAddApp(false);
+  $('#btnSaveApp').onclick = saveUserApp;
+
+  $('#btnSettings').onclick = ()=>showSettings(true);
+  $('#btnCloseSettings').onclick = ()=>showSettings(false);
+  $('#profileFile').onchange = onProfileFile;
+  $('#wallpaperFile').onchange = onWallpaperFile;
+  $('#btnChangePass').onclick = changePassword;
+  $('#btnLogout').onclick = logout;
+  $('#btnDeleteAccount').onclick = deleteAccount;
+
+  $('#btnRegister').onclick = register;
+  $('#btnLogin').onclick = login;
+
+  $('#btnShutdown').onclick = ()=>{ $('#shutdownOverlay').style.display='flex'; };
+  $('#btnPowerOn').onclick = ()=>{ $('#shutdownOverlay').style.display='none'; $('#startupOverlay').style.display='flex'; setTimeout(()=>$('#startupOverlay').style.display='none', 1600); };
+
+  $('#btnAddFriend').onclick = ()=>showFriendModal(true);
+  $('#btnCloseFriend').onclick = ()=>showFriendModal(false);
+  $('#btnSaveFriend').onclick = addFriend;
+  $('#btnVerifyFriend').onclick = markVerifiedForSelected;
+
+  $('#btnStartP2P').onclick = ()=>showP2P(true);
+  $('#btnCloseP2P').onclick = ()=>showP2P(false);
+  $('#btnCreateOffer').onclick = createOffer;
+  $('#btnAcceptOffer').onclick = acceptOffer;
+  $('#btnAcceptAnswer').onclick = acceptAnswer;
+  $('#btnMarkVerified').onclick = markVerifiedViaCode;
+
+  $('#sendBtn').onclick = sendChat;
+  $('#chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); sendChat(); } });
+
+  $('#btnHow').onclick = ()=>alert(
+`Quick guide:
+1) Create SAYQ ID (local to this browser).
+2) Add your own apps via + Add app.
+3) Upload profile icon and wallpaper in Settings.
+4) Start P2P chat: One clicks "Create invite" and sends code. The other "Accept invite" and sends answer code back. Paste answer to connect.
+5) Verify friends by exchanging 6‑digit codes.`
+  );
+});
+
+/* Expose elements for console debugging (optional) */
+window.sayq = { apps, friends };
+
+</script>
+</body>
+</html>
